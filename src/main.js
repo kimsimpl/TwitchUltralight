@@ -963,8 +963,10 @@ function getStallResetDelay(count) {
 }
 
 function syncSpeedSelect() {
-  const rate = videoPlayer.playbackRate;
-  speedSelect.value = String(rate);
+  const rate = String(videoPlayer.playbackRate);
+  if ([...speedSelect.options].some((opt) => opt.value === rate)) {
+    speedSelect.value = rate;
+  }
 }
 
 videoPlayer.addEventListener("waiting", () => {
@@ -1476,6 +1478,9 @@ function startPlayback(url) {
   lastPlayheadPosition = null;
   goLiveBtn?.classList.add("hidden");
   livesyncInput.value = 2;
+  speedSelect.value = "1";
+  videoPlayer.playbackRate = 1;
+  autoSpeedDisplay.textContent = "";
 
   if (typeof Hls !== "undefined" && Hls.isSupported()) {
     hls = new Hls({
@@ -1485,10 +1490,9 @@ function startPlayback(url) {
       maxMaxBufferLength: 15,
       backBufferLength: 0,
       lowLatencyMode: true,
-      maxLiveSyncPlaybackRate: 1.05,
+      maxLiveSyncPlaybackRate: 1,
       liveSyncOnStallIncrease: 0,
     });
-    speedSelect.value = "1";
     hls.loadSource(url);
     hls.attachMedia(videoPlayer);
 
