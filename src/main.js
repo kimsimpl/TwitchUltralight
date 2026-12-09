@@ -1368,7 +1368,45 @@ function populateQualitySelect(streams) {
     opt.textContent = formatQualityName(s.name);
     qualitySelect.appendChild(opt);
   });
-  qualitySelect.selectedIndex = qualitySelect.options.length - 1;
+
+  // Domyślnie wybierz 480p
+  const targetQuality = "480";
+  let selectedIndex = 0;
+  let foundExact = false;
+
+  for (let i = 0; i < streams.length; i++) {
+    const name = streams[i].name.toLowerCase();
+    
+    // Dokładne dopasowanie "480p" lub "480"
+    if (name.includes("480")) {
+      selectedIndex = i;
+      foundExact = true;
+      break;
+    }
+  }
+
+  // Jeśli nie znaleziono 480p, wybierz najwyższą jakość <= 480p
+  if (!foundExact) {
+    let bestLowerIndex = 0;
+    let bestLowerHeight = 0;
+    
+    for (let i = 0; i < streams.length; i++) {
+      const name = streams[i].name.toLowerCase();
+      const match = name.match(/(\d+)p/);
+      if (match) {
+        const height = parseInt(match[1]);
+        if (height <= 480 && height > bestLowerHeight) {
+          bestLowerHeight = height;
+          bestLowerIndex = i;
+        }
+      }
+    }
+    
+    // Jeśli znaleziono niższą jakość, użyj jej; w przeciwnym razie użyj najniższej
+    selectedIndex = bestLowerHeight > 0 ? bestLowerIndex : 0;
+  }
+
+  qualitySelect.selectedIndex = selectedIndex;
 }
 
 function formatQualityName(name) {
