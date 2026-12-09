@@ -5,7 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Image } from "@tauri-apps/api/image";
 import { getVersion } from "@tauri-apps/api/app";
 import { runResyncTick, computeInitialCorrection, updateResyncGate, LIVE_EDGE_S, RESYNC_THRESHOLD_OFFSET_S } from "./live-sync.js";
-import { shouldRefreshGrid, buildThumbnailUrl } from "./grid-refresh.js";
+import { shouldRefreshGrid, buildThumbnailUrl, GRID_AUTO_REFRESH_MS } from "./grid-refresh.js";
 
 const isPlayerWindow = window.location.hash.startsWith("#player/");
 const chatChannel = isPlayerWindow ? window.location.hash.slice("#player/".length) : null;
@@ -123,6 +123,7 @@ let lastPlayheadPosition = null;
 const INITIAL_CORRECT_DELAY_MS = 2500;
 let nextResetTime = 0;
 let lastGridRefreshAt = 0;
+let gridRefreshInFlight = false;
 let gridFocusWatcherStarted = false;
 let needsForceVerify = false;
 
@@ -1782,15 +1783,26 @@ function renderGrid(streams) {
 }
 
 async function refreshGrid({ forceFresh = false } = {}) {
-  const streams = await fetchFollowedStreams({ forceFresh });
-  if (!streams) return;
-  renderGrid(streams);
-  lastGridRefreshAt = Date.now();
+  if (gridRefreshInFlight) return;
+  gridRefreshInFlight = true;
+  try {
+    const streams = await fetchFollowedStreams({ forceFresh });
+    if (!streams) return;
+    renderGrid(streams);
+    lastGridRefreshAt = Date.now();
+  } finally {
+    gridRefreshInFlight = false;
+  }
 }
 
 async function maybeRefreshGrid() {
   if (!shouldRefreshGrid({ lastRefreshAt: lastGridRefreshAt })) return;
   await refreshGrid();
+}
+
+async function maybeAutoRefreshGrid() {
+  if (!shouldRefreshGrid({ lastRefreshAt: lastGridRefreshAt, staleMs: GRID_AUTO_REFRESH_MS })) return;
+  await refreshGrid({ forceFresh: true });
 }
 
 function startGridFocusWatcher() {
@@ -1802,7 +1814,7 @@ function startGridFocusWatcher() {
     })
     .catch((e) => console.error("[GRID] onFocusChanged error:", e));
   setInterval(() => {
-    maybeRefreshGrid();
+    maybeAutoRefreshGrid();
   }, 30000);
 }
 

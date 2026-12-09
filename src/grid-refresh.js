@@ -1,4 +1,5 @@
 export const GRID_STALE_MS = 5 * 60 * 1000;
+export const GRID_AUTO_REFRESH_MS = 15 * 60 * 1000;
 
 export function shouldRefreshGrid({ lastRefreshAt, now = Date.now(), staleMs = GRID_STALE_MS }) {
   return now - lastRefreshAt >= staleMs;
