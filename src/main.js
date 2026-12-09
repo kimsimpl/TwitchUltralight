@@ -1647,6 +1647,7 @@ async function fetchFollowedStreams({ forceFresh = false } = {}) {
     const result = await invoke("fetch_followed_streams");
     console.log("[HELIX DEBUG] Result:", JSON.stringify(result, null, 2));
     const edges = result?.data?.currentUser?.follows?.edges || [];
+    const now = Date.now();
     return edges
       .filter((edge) => edge.node.stream)
       .map((edge) => ({
@@ -1655,7 +1656,7 @@ async function fetchFollowedStreams({ forceFresh = false } = {}) {
         title: edge.node.stream.title || "",
         game: edge.node.stream.game?.name || "",
         viewers: edge.node.stream.viewersCount || 0,
-        thumbnail: buildThumbnailUrl(edge.node.login, { forceFresh }),
+        thumbnail: buildThumbnailUrl(edge.node.login, { forceFresh, now }),
         profileImage: edge.node.profileImageURL || "",
       }));
   } catch (err) {
@@ -1789,7 +1790,7 @@ function renderGrid(streams) {
   gridTitle.textContent = `Kanały na żywo (${streams.length})`;
 }
 
-async function refreshGrid({ forceFresh = false } = {}) {
+async function refreshGrid({ forceFresh = true } = {}) {
   if (gridRefreshInFlight) return;
   gridRefreshInFlight = true;
   try {
@@ -1804,7 +1805,7 @@ async function refreshGrid({ forceFresh = false } = {}) {
 
 async function maybeRefreshGrid() {
   if (!shouldRefreshGrid({ lastRefreshAt: lastGridRefreshAt })) return;
-  await refreshGrid();
+  await refreshGrid({ forceFresh: true });
 }
 
 async function maybeAutoRefreshGrid() {
@@ -1863,7 +1864,7 @@ async function showGridScreen() {
   gridContainer.innerHTML = `<div class="grid-loading">Ładowanie kanałów na żywo...</div>`;
   gridTitle.textContent = "Kanały na żywo";
 
-  const streams = await fetchFollowedStreams();
+  const streams = await fetchFollowedStreams({ forceFresh: true });
   renderGrid(streams);
   if (streams) {
     lastGridRefreshAt = Date.now();
