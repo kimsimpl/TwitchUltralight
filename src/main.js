@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { WebviewWindow, getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { Image } from "@tauri-apps/api/image";
 import { getVersion } from "@tauri-apps/api/app";
 import { runResyncTick, computeInitialCorrection, updateResyncGate, LIVE_EDGE_S, RESYNC_THRESHOLD_OFFSET_S } from "./live-sync.js";
 import { shouldRefreshGrid, buildThumbnailUrl } from "./grid-refresh.js";
@@ -1169,6 +1170,7 @@ async function handleLogout() {
       streamLayout.classList.add("hidden");
     }
 
+    await updateTaskbarLiveBadge(0);
     await updateAuthButtons();
   } catch (err) {
     alert("Error al cerrar sesion: " + String(err));
@@ -1669,7 +1671,75 @@ async function startTwitchOAuthLogin() {
   }
 }
 
+let lastTaskbarBadgeCount = null;
+let taskbarBadgeSeq = 0;
+
+function createLiveBadgeRgba(count) {
+  const size = 32;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+
+  const center = size / 2;
+  ctx.beginPath();
+  ctx.arc(center, center, 14.5, 0, Math.PI * 2);
+  ctx.fillStyle = "#e91916";
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+
+  const label = count > 99 ? "99+" : String(count);
+  const fontSize = label.length === 1 ? 20 : label.length === 2 ? 16 : 12;
+  ctx.font = `bold ${fontSize}px "Segoe UI", Arial, sans-serif`;
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, center, center + 0.5);
+
+  const imageData = ctx.getImageData(0, 0, size, size);
+  return {
+    rgba: new Uint8Array(imageData.data.buffer),
+    size,
+  };
+}
+
+async function updateTaskbarLiveBadge(count) {
+  if (isPlayerWindow) return;
+  const normalized = count > 0 ? count : 0;
+  if (lastTaskbarBadgeCount === normalized) return;
+
+  const seq = ++taskbarBadgeSeq;
+  try {
+    const appWindow = getCurrentWindow();
+    if (normalized === 0) {
+      await appWindow.setOverlayIcon(undefined);
+      if (seq === taskbarBadgeSeq) {
+        lastTaskbarBadgeCount = 0;
+      }
+      return;
+    }
+
+    const { rgba, size } = createLiveBadgeRgba(normalized);
+    const overlayImage = await Image.new(rgba, size, size);
+    try {
+      if (seq !== taskbarBadgeSeq) return;
+      await appWindow.setOverlayIcon(overlayImage);
+      if (seq === taskbarBadgeSeq) {
+        lastTaskbarBadgeCount = normalized;
+      }
+    } finally {
+      await overlayImage.close();
+    }
+  } catch (err) {
+    console.warn("[TASKBAR] Failed to update overlay badge:", err);
+  }
+}
+
 function renderGrid(streams) {
+  const liveCount = Array.isArray(streams) ? streams.length : 0;
+  updateTaskbarLiveBadge(liveCount);
   gridContainer.innerHTML = "";
 
   if (!streams || streams.length === 0) {
@@ -1732,7 +1802,7 @@ function startGridFocusWatcher() {
     })
     .catch((e) => console.error("[GRID] onFocusChanged error:", e));
   setInterval(() => {
-    if (document.hasFocus()) maybeRefreshGrid();
+    maybeRefreshGrid();
   }, 30000);
 }
 
@@ -1747,6 +1817,7 @@ async function showGridScreen() {
   const gridLogoutBtn = document.getElementById("grid-logout-btn");
   if (gridLogoutBtn) gridLogoutBtn.classList.toggle("hidden", !hasOAuth);
   if (!hasOAuth) {
+    updateTaskbarLiveBadge(0);
     gridContainer.classList.add("grid-center");
     gridContainer.innerHTML = `<div class="grid-loading">
       <img src="/twitch-logo.svg" alt="Twitch" class="twitch-logo" />
