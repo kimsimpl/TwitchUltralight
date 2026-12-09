@@ -25,8 +25,21 @@ jobs:
       - name: Build Tauri app
         run: npm run tauri build
 
-      - name: Upload artifacts
+      - name: List build output
+        run: |
+          echo "=== src-tauri/target/release ==="
+          Get-ChildItem -Path src-tauri/target/release -Recurse -File | Select-Object FullName, Length | Format-Table
+          echo "=== src-tauri/target/release/bundle ==="
+          if (Test-Path src-tauri/target/release/bundle) {
+            Get-ChildItem -Path src-tauri/target/release/bundle -Recurse -File | Select-Object FullName, Length | Format-Table
+          } else {
+            echo "Bundle folder does not exist"
+          }
+
+      - name: Upload all build files
         uses: actions/upload-artifact@v4
         with:
           name: tauri-app-windows
-          path: src-tauri/target/release/bundle/
+          path: |
+            src-tauri/target/release/*.exe
+            src-tauri/target/release/bundle/
