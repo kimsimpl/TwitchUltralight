@@ -1007,15 +1007,22 @@ pipBtn.addEventListener("click", () => {
   videoPlayer.requestPictureInPicture();
 });
 
-chatToggleBtn?.addEventListener("click", () => {
-  chatLayoutMode = (chatLayoutMode + 1) % 3;
+function applyChatLayout() {
   streamLayout.classList.remove("chat-left", "chat-hidden");
   if (chatLayoutMode === 1) {
     streamLayout.classList.add("chat-left");
   } else if (chatLayoutMode === 2) {
     streamLayout.classList.add("chat-hidden");
   }
-  chatToggleBtn.classList.toggle("active", chatLayoutMode !== 0);
+  chatToggleBtn?.classList.toggle("active", chatLayoutMode !== 2);
+  if (chatLayoutMode !== 2 && !chatUserScrolled) {
+    readonlyChatMessages.scrollTop = readonlyChatMessages.scrollHeight;
+  }
+}
+
+chatToggleBtn?.addEventListener("click", () => {
+  chatLayoutMode = (chatLayoutMode + 1) % 3;
+  applyChatLayout();
 });
 
 goLiveBtn?.addEventListener("click", () => {
@@ -1841,6 +1848,7 @@ async function displayAppVersion() {
 }
 
 async function init() {
+  applyChatLayout();
   displayAppVersion();
   loadBttvGlobals();
 
