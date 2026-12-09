@@ -111,7 +111,7 @@ let readonlyChatConnected = false;
 let isHideTimestamps = sessionStorage.getItem("twitch_hide_timestamps") === "true";
 let renderedMessageKeys = new Set();
 let lastPrependUser = "";
-let chatLayoutMode = 0;
+let chatLayoutMode = 2;
 let currentLiveSyncDuration = 2;
 let stallResetTimeout = null;
 let stallResetCount = 0;
