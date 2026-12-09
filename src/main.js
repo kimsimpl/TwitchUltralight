@@ -517,7 +517,14 @@ function renderChatMessage(msg, opts = {}) {
     readonlyChatMessages.scrollTop = readonlyChatMessages.scrollHeight;
   } else {
     pendingMessages++;
-    newMessagesBtn.textContent = `${pendingMessages} nuevo${pendingMessages !== 1 ? "s" : ""} mensaje${pendingMessages !== 1 ? "s" : ""}`;
+    const mod10 = pendingMessages % 10;
+    const mod100 = pendingMessages % 100;
+    const label = pendingMessages === 1
+      ? "nowa wiadomość"
+      : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+        ? "nowe wiadomości"
+        : "nowych wiadomości";
+    newMessagesBtn.textContent = `${pendingMessages} ${label}`;
     newMessagesBtn.classList.remove("hidden");
   }
 
@@ -527,14 +534,14 @@ function renderChatMessage(msg, opts = {}) {
 function renderSystemMessage(div, msg) {
   div.classList.add("system-msg");
   const typeLabels = {
-    sub: "Suscripcion",
-    resub: "Resuscripcion",
-    subgift: "Regalo de suscripcion",
-    submysterygift: "Regalo misterioso",
-    giftpaidupgrade: "Upgrade de regalo",
+    sub: "Subskrypcja",
+    resub: "Ponowna subskrypcja",
+    subgift: "Podarowana subskrypcja",
+    submysterygift: "Tajemniczy prezent",
+    giftpaidupgrade: "Ulepszenie prezentu",
     raid: "Raid",
-    ritual: "Ritual",
-    bitsbadgetier: "Badge de bits"
+    ritual: "Rytuał",
+    bitsbadgetier: "Odznaka za bitsy"
   };
 
   const typeSpan = document.createElement("span");
@@ -611,8 +618,8 @@ function renderChatUserList() {
 
   const roleOrder = ["broadcaster", "moderator", "vip"];
   const roleLabels = {
-    broadcaster: "Creador del canal",
-    moderator: "Moderadores",
+    broadcaster: "Twórca kanału",
+    moderator: "Moderatorzy",
     vip: "VIP",
   };
 
@@ -648,7 +655,7 @@ function renderChatUserList() {
 
     const header = document.createElement("div");
     header.className = "user-list-section-header";
-    header.textContent = `Espectadores (${groups.viewer.length})`;
+    header.textContent = `Widzowie (${groups.viewer.length})`;
     listEl.appendChild(header);
 
     groups.viewer.forEach((user) => {
@@ -902,7 +909,7 @@ if (chatChannel) {
     msg.className = "chat-msg system-msg";
     const typeSpan = document.createElement("span");
     typeSpan.className = "msg-type";
-    typeSpan.textContent = status === "reconnecting" ? "Reconectando..." : status === "connected" ? "Conectado" : "";
+    typeSpan.textContent = status === "reconnecting" ? "Ponowne łączenie..." : status === "connected" ? "Połączono" : "";
     msg.appendChild(typeSpan);
     readonlyChatMessages.appendChild(msg);
     trimMessages();
@@ -917,7 +924,7 @@ if (chatChannel) {
     msg.className = "chat-msg system-msg";
     const typeSpan = document.createElement("span");
     typeSpan.className = "msg-type";
-    typeSpan.textContent = "Token inválido. Por favor inicie sesión de nuevo.";
+    typeSpan.textContent = "Nieprawidłowy token. Zaloguj się ponownie.";
     msg.appendChild(typeSpan);
     readonlyChatMessages.appendChild(msg);
     trimMessages();
@@ -1036,7 +1043,7 @@ goLiveBtn?.addEventListener("click", () => {
   const target = edge != null ? edge - LIVE_EDGE_S : hls.liveSyncPosition;
   if (target != null) {
     videoPlayer.currentTime = target;
-    videoPlayer.play().catch(() => {});
+    videoPlayer.play().catch(() => { });
   }
   manualSeekPending = false;
   lastPlayheadPosition = videoPlayer.currentTime;
@@ -1060,7 +1067,7 @@ function createChatIframe(channel, incognito, darkMode) {
       if (doc && doc.querySelector(".twitch-chat")) {
         hideError();
       } else if (!currentChannel) {
-        showError("Error al cargar el chat de Twitch.");
+        showError("Błąd ładowania czatu Twitch.");
       }
     } catch (e) {
       if (!currentChannel && !iframe.src.includes("/embed/chat")) {
@@ -1090,7 +1097,7 @@ function mountChatIframe(channel, incognito, darkMode) {
 connectBtn.addEventListener("click", async () => {
   const channel = channelInput.value.trim();
   if (!channel) {
-    showError("Ingresa el nombre del canal.");
+    showError("Wpisz nazwę kanału.");
     return;
   }
   hideError();
@@ -1144,13 +1151,13 @@ async function handleLogin() {
   sessionStorage.removeItem("twitch_incognito");
   try {
     authBtn.disabled = true;
-    authBtn.textContent = "Redirigiendo...";
+    authBtn.textContent = "Przekierowywanie...";
     const myLabel = getCurrentWebviewWindow().label;
     await invoke("open_login_window", {
       windowLabel: myLabel,
     });
   } catch (err) {
-    alert("Error al open login: " + String(err));
+    alert("Błąd otwierania logowania: " + String(err));
     localStorage.removeItem("twitch_channel");
     await updateAuthButtons();
   }
@@ -1174,7 +1181,7 @@ async function handleLogout() {
     await updateTaskbarLiveBadge(0);
     await updateAuthButtons();
   } catch (err) {
-    alert("Error al cerrar sesion: " + String(err));
+    alert("Błąd podczas wylogowywania: " + String(err));
   }
 }
 
@@ -1213,7 +1220,7 @@ async function reconnectCustomChat() {
   }
 
   if (isCustomSession && !myTwitchUsername) {
-    try { myTwitchUsername = await invoke("get_twitch_username"); } catch (_) {}
+    try { myTwitchUsername = await invoke("get_twitch_username"); } catch (_) { }
   }
 
   const windowLabel = getCurrentWebviewWindow().label;
@@ -1336,7 +1343,7 @@ document.getElementById("grid-logout-btn")?.addEventListener("click", async () =
 async function startConnection() {
   const channel = channelInput.value.trim();
   if (!channel) {
-    showError("Ingresa el nombre del canal.");
+    showError("Wpisz nazwę kanału.");
     return;
   }
 
@@ -1347,7 +1354,7 @@ async function startConnection() {
     streamsCache = await invoke("list_streams", { channel });
 
     if (streamsCache.length === 0) {
-      showError("No hay streams available for this canal.");
+      showError("Brak dostępnych streamów dla tego kanału.");
       return;
     }
 
@@ -1388,7 +1395,7 @@ function populateQualitySelect(streams) {
 
   for (let i = 0; i < streams.length; i++) {
     const name = streams[i].name.toLowerCase();
-    
+
     // Dokładne dopasowanie "480p" lub "480"
     if (name.includes("480")) {
       selectedIndex = i;
@@ -1401,7 +1408,7 @@ function populateQualitySelect(streams) {
   if (!foundExact) {
     let bestLowerIndex = 0;
     let bestLowerHeight = 0;
-    
+
     for (let i = 0; i < streams.length; i++) {
       const name = streams[i].name.toLowerCase();
       const match = name.match(/(\d+)p/);
@@ -1413,7 +1420,7 @@ function populateQualitySelect(streams) {
         }
       }
     }
-    
+
     // Jeśli znaleziono niższą jakość, użyj jej; w przeciwnym razie użyj najniższej
     selectedIndex = bestLowerHeight > 0 ? bestLowerIndex : 0;
   }
@@ -1422,7 +1429,7 @@ function populateQualitySelect(streams) {
 }
 
 function formatQualityName(name) {
-  if (name === "audio_only") return "Solo audio";
+  if (name === "audio_only") return "Tylko audio";
   const altStr = String.fromCharCode(32, '(', 'a', 'l', 't', ')');
   return name.replace("_alt", altStr);
 }
@@ -1507,7 +1514,7 @@ function startPlayback(url) {
         savedTime = 0;
         initialSeekDone = true;
       }
-      videoPlayer.play().catch(() => {});
+      videoPlayer.play().catch(() => { });
       latencyInterval = setInterval(() => {
         if (hls && hls.latency != null) {
           const details = hls.levels?.[hls.currentLevel]?.details;
@@ -1577,7 +1584,7 @@ function startPlayback(url) {
           if (buffered.start(i) <= target && buffered.end(i) >= target) {
             initialSeekDone = true;
             videoPlayer.currentTime = target;
-            videoPlayer.play().catch(() => {});
+            videoPlayer.play().catch(() => { });
             setTimeout(() => {
               if (!hls || initialCorrectionDone) return;
               const correction = computeInitialCorrection({
@@ -1589,7 +1596,7 @@ function startPlayback(url) {
               });
               if (correction) {
                 videoPlayer.currentTime = correction.target;
-                videoPlayer.play().catch(() => {});
+                videoPlayer.play().catch(() => { });
               }
               initialCorrectionDone = true;
             }, INITIAL_CORRECT_DELAY_MS);
@@ -1607,12 +1614,12 @@ function startPlayback(url) {
           videoPlayer.currentTime = savedTime;
           savedTime = 0;
         }
-      videoPlayer.play().catch(() => {});
+        videoPlayer.play().catch(() => { });
       },
       { once: true }
     );
   } else {
-    showError("Tu browser no support HLS reproduccion.");
+    showError("Twoja przeglądarka nie obsługuje odtwarzania HLS.");
   }
 }
 
@@ -1629,7 +1636,7 @@ function setConnecting(state) {
   connectBtn.disabled = state;
   channelInput.disabled = state;
   if (backToGridBtn) backToGridBtn.disabled = state;
-  connectBtn.textContent = state ? "CONECTANDO..." : "CONECTAR";
+  connectBtn.textContent = state ? "ŁĄCZENIE..." : "POŁĄCZ";
 }
 
 async function fetchFollowedStreams({ forceFresh = false } = {}) {
@@ -1658,7 +1665,7 @@ async function fetchFollowedStreams({ forceFresh = false } = {}) {
 }
 
 async function startTwitchOAuthLogin() {
-  gridContainer.innerHTML = `<div class="grid-loading">Redirigiendo a Twitch...</div>`;
+  gridContainer.innerHTML = `<div class="grid-loading">Przekierowywanie do Twitcha...</div>`;
   try {
     const forceVerify = needsForceVerify;
     needsForceVerify = false;
@@ -1666,8 +1673,8 @@ async function startTwitchOAuthLogin() {
   } catch (err) {
     console.error("OAuth login error:", err);
     gridContainer.innerHTML = `<div class="grid-loading">
-      <div>Error: ${err}</div>
-      <button onclick="showGridScreen()" style="margin-top:12px;padding:8px 16px;background:#9147ff;color:white;border:none;border-radius:4px;cursor:pointer;">Reintentar</button>
+      <div>Błąd: ${err}</div>
+      <button onclick="showGridScreen()" style="margin-top:12px;padding:8px 16px;background:#9147ff;color:white;border:none;border-radius:4px;cursor:pointer;">Spróbuj ponownie</button>
     </div>`;
   }
 }
@@ -1744,8 +1751,8 @@ function renderGrid(streams) {
   gridContainer.innerHTML = "";
 
   if (!streams || streams.length === 0) {
-    gridContainer.innerHTML = `<div class="grid-loading">No hay canales en vivo</div>`;
-    gridTitle.textContent = "Canales en vivo";
+    gridContainer.innerHTML = `<div class="grid-loading">Brak kanałów na żywo</div>`;
+    gridTitle.textContent = "Kanały na żywo";
     return;
   }
 
@@ -1768,8 +1775,8 @@ function renderGrid(streams) {
           <div class="channel-name">${stream.displayName}</div>
           <div class="stream-title">${stream.title}</div>
           <div class="stream-meta">
-            <span class="viewer-badge">EN VIVO</span>
-            <span>${stream.viewers.toLocaleString()} espectadores</span>
+            <span class="viewer-badge">LIVE</span>
+            <span>${stream.viewers.toLocaleString()} widzów</span>
             <span>${stream.game}</span>
           </div>
         </div>
@@ -1779,7 +1786,7 @@ function renderGrid(streams) {
     gridContainer.appendChild(card);
   });
 
-  gridTitle.textContent = `${streams.length} Canales en vivo`;
+  gridTitle.textContent = `Kanały na żywo (${streams.length})`;
 }
 
 async function refreshGrid({ forceFresh = false } = {}) {
@@ -1833,11 +1840,11 @@ async function showGridScreen() {
     gridContainer.classList.add("grid-center");
     gridContainer.innerHTML = `<div class="grid-loading">
       <img src="/twitch-logo.svg" alt="Twitch" class="twitch-logo" />
-      <div>Conecta tu cuenta de Twitch para ver tus canales en vivo.</div>
-      <button id="oauth-login-btn" class="oauth-login-btn">Conectar con Twitch</button>
-      <button id="grid-loading-manual-btn" class="oauth-login-btn">Ingresar canal manualmente</button>
+      <div>Połącz swoje konto Twitch, aby zobaczyć swoje kanały na żywo.</div>
+      <button id="oauth-login-btn" class="oauth-login-btn">Połącz z Twitchem</button>
+      <button id="grid-loading-manual-btn" class="oauth-login-btn">Wpisz kanał ręcznie</button>
     </div>`;
-    gridTitle.textContent = "Canales en vivo";
+    gridTitle.textContent = "Kanały na żywo";
     document.getElementById("oauth-login-btn").addEventListener("click", async () => {
       const success = await startTwitchOAuthLogin();
       if (success) {
@@ -1853,8 +1860,8 @@ async function showGridScreen() {
   }
 
   gridContainer.classList.remove("grid-center");
-  gridContainer.innerHTML = `<div class="grid-loading">Cargando canales en vivo...</div>`;
-  gridTitle.textContent = "Canales en vivo";
+  gridContainer.innerHTML = `<div class="grid-loading">Ładowanie kanałów na żywo...</div>`;
+  gridTitle.textContent = "Kanały na żywo";
 
   const streams = await fetchFollowedStreams();
   renderGrid(streams);
@@ -1896,7 +1903,7 @@ const savedChannel = isOAuthRedirect ? null : (hashChannel || localStorage.getIt
 
 async function updateAuthButtons() {
   const isActive = isChatNativos ? !isIncognito : isCustomSession;
-  authBtn.textContent = isActive ? "Cerrar sesión" : "Iniciar sesión";
+  authBtn.textContent = isActive ? "Wyloguj się" : "Zaloguj się";
 
   authBtn.disabled = false;
   authBtn.classList.remove("btn-disabled");
@@ -1958,10 +1965,10 @@ async function init() {
       streamLayout.classList.remove("hidden");
       channelInput.value = channel;
 
-  const hasSession = await invoke("has_twitch_session", { windowLabel: getCurrentWebviewWindow().label });
+      const hasSession = await invoke("has_twitch_session", { windowLabel: getCurrentWebviewWindow().label });
       if (hasSession) {
         isCustomSession = !isIncognito && !isChatNativos;
-        try { myTwitchUsername = await invoke("get_twitch_username"); } catch (_) {}
+        try { myTwitchUsername = await invoke("get_twitch_username"); } catch (_) { }
       }
 
       await startConnection();
@@ -2002,7 +2009,7 @@ async function init() {
       console.error("[INIT] showGridScreen failed:", e);
       gridScreen.classList.add("hidden");
       connectScreen.classList.remove("hidden");
-      showError("No se pudo cargar la grilla de canales");
+      showError("Nie udało się załadować listy kanałów");
     }
   }
 

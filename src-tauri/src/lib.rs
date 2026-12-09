@@ -71,7 +71,7 @@ async fn get_helix_token(app: &tauri::AppHandle) -> Result<String, String> {
     let cookies: Vec<_> = tokio::task::spawn_blocking(move || {
         let webview = handle
             .get_webview_window("main")
-            .ok_or("Ventana principal no encontrada")?;
+            .ok_or("Nie znaleziono głównego okna")?;
         webview.cookies().map_err(|e| e.to_string())
     })
     .await
@@ -106,7 +106,7 @@ async fn get_helix_token(app: &tauri::AppHandle) -> Result<String, String> {
         None => log_to_file("[HELIX-TOKEN] No cookie token found either!"),
     }
 
-    token.ok_or_else(|| "No hay token disponible (ni archivo ni cookie)".to_string())
+    token.ok_or_else(|| "Brak dostępnego tokenu (ani w pliku, ani w ciasteczku)".to_string())
 }
 
 fn save_oauth_token(token: &str) {
@@ -174,7 +174,7 @@ async fn list_streams(app: tauri::AppHandle, channel: &str) -> Result<Vec<Stream
             ("token", &token),
         ],
     )
-    .map_err(|e| format!("Error construyendo la URL del CDN: {}", e))?;
+    .map_err(|e| format!("Błąd tworzenia adresu URL CDN: {}", e))?;
 
     let resp = reqwest::Client::new()
         .get(master_url.clone())
@@ -183,10 +183,10 @@ async fn list_streams(app: tauri::AppHandle, channel: &str) -> Result<Vec<Stream
         .header("Origin", "https://player.twitch.tv")
         .send()
         .await
-        .map_err(|e| format!("Error consultando el CDN de Twitch: {}", e))?;
+        .map_err(|e| format!("Błąd zapytania do CDN Twitcha: {}", e))?;
 
     if !resp.status().is_success() {
-        return Err("El canal esta offline o no existe.".into());
+        return Err("Kanał jest offline lub nie istnieje.".into());
     }
 
     let text = resp.text().await.map_err(|e| e.to_string())?;
@@ -249,7 +249,7 @@ async fn playback_access_token(
     let mut resp = req
         .send()
         .await
-        .map_err(|e| format!("Error contactando la API de Twitch: {}", e))?;
+        .map_err(|e| format!("Błąd połączenia z API Twitcha: {}", e))?;
 
     if used_auth && resp.status() == reqwest::StatusCode::UNAUTHORIZED {
         log_to_file("[GQL] Unauthorized con cookie, reintentando anonimo...");
@@ -263,7 +263,7 @@ async fn playback_access_token(
             .json(&body)
             .send()
             .await
-            .map_err(|e| format!("Error contactando la API de Twitch: {}", e))?;
+            .map_err(|e| format!("Błąd połączenia z API Twitcha: {}", e))?;
     }
 
     log_to_file(&format!("[GQL] status={}", resp.status()));
@@ -271,7 +271,7 @@ async fn playback_access_token(
     let json: serde_json::Value = resp
         .json()
         .await
-        .map_err(|e| format!("Error parseando la respuesta de Twitch: {}", e))?;
+        .map_err(|e| format!("Błąd parsowania odpowiedzi Twitcha: {}", e))?;
 
     if let Some(err) = json["error"].as_str() {
         log_to_file(&format!("[GQL] error: {}", err));
@@ -281,11 +281,11 @@ async fn playback_access_token(
     let data = &json["data"]["streamPlaybackAccessToken"];
     let token = data["value"]
         .as_str()
-        .ok_or("El canal esta offline o no existe.")?
+        .ok_or("Kanał jest offline lub nie istnieje.")?
         .to_string();
     let sig = data["signature"]
         .as_str()
-        .ok_or("No se pudo obtener la firma de acceso.")?
+        .ok_or("Nie udało się uzyskać podpisu dostępu.")?
         .to_string();
 
     Ok((sig, token))
@@ -462,17 +462,17 @@ fn open_login_window(app: tauri::AppHandle, window_label: String) -> Result<(), 
 
     let target = app
         .get_webview_window(&window_label)
-        .ok_or_else(|| format!("Ventana '{}' no encontrada", window_label))?;
+        .ok_or_else(|| format!("Nie znaleziono okna '{}'", window_label))?;
 
     let saved_url = target.url().map(|u| u.to_string()).unwrap_or_else(|_| "http://localhost:1420/".to_string());
     log_to_file(&format!("[LOGIN] window='{}' saved_url={}", window_label, saved_url));
 
     let twitch_url = "https://www.twitch.tv/login"
         .parse()
-        .map_err(|e| format!("URL invalida: {}", e))?;
+        .map_err(|e| format!("Nieprawidłowy adres URL: {}", e))?;
 
     target.navigate(twitch_url)
-        .map_err(|e| format!("Error al navegar: {}", e))?;
+        .map_err(|e| format!("Błąd nawigacji: {}", e))?;
 
     let escaped_url = saved_url.replace('\\', "\\\\").replace('\'', "\\'");
     let label_clone = window_label.clone();
@@ -533,7 +533,7 @@ fn open_login_window(app: tauri::AppHandle, window_label: String) -> Result<(), 
 fn save_session_from_cookies(app: tauri::AppHandle, window_label: String) -> Result<bool, String> {
     let webview = app
         .get_webview_window(&window_label)
-        .ok_or_else(|| format!("Ventana '{}' no encontrada", window_label))?;
+        .ok_or_else(|| format!("Nie znaleziono okna '{}'", window_label))?;
 
     let cookies = webview.cookies().map_err(|e| e.to_string())?;
 
@@ -575,7 +575,7 @@ fn save_session_from_cookies(app: tauri::AppHandle, window_label: String) -> Res
 
 #[tauri::command]
 async fn save_username_from_token(_app: tauri::AppHandle) -> Result<(), String> {
-    let token = load_oauth_token().ok_or("No hay token guardado")?;
+    let token = load_oauth_token().ok_or("Brak zapisanego tokenu")?;
 
     let resp = reqwest::Client::new()
         .get("https://api.twitch.tv/helix/users")
@@ -593,7 +593,7 @@ async fn save_username_from_token(_app: tauri::AppHandle) -> Result<(), String> 
         log_to_file(&format!("[SESSION] Username saved from Helix: {}", login));
         Ok(())
     } else {
-        Err("No se pudo obtener username de Helix".to_string())
+        Err("Nie udało się pobrać nazwy użytkownika z Helix".to_string())
     }
 }
 
@@ -645,7 +645,7 @@ async fn has_twitch_session(app: tauri::AppHandle, window_label: Option<String>)
     let has_cookie = tokio::task::spawn_blocking(move || {
         let webview = handle
             .get_webview_window(&label_clone)
-            .ok_or(format!("Ventana '{}' no encontrada", label_clone))?;
+            .ok_or(format!("Nie znaleziono okna '{}'", label_clone))?;
         webview
             .cookies()
             .map(|cookies| {
@@ -721,7 +721,7 @@ async fn save_oauth_token_cmd(app: tauri::AppHandle, token: String) -> Result<()
 fn twitch_oauth_login(app: tauri::AppHandle, force_verify: Option<bool>) -> Result<(), String> {
     let main = app
         .get_webview_window("main")
-        .ok_or("Ventana principal no encontrada")?;
+        .ok_or("Nie znaleziono głównego okna")?;
 
     let redirect_port = if tauri::is_dev() { 1420 } else { 9527 };
     let verify_param = if force_verify.unwrap_or(false) { "&force_verify=true" } else { "" };
@@ -731,8 +731,8 @@ fn twitch_oauth_login(app: tauri::AppHandle, force_verify: Option<bool>) -> Resu
     );
 
     log_to_file(&format!("[OAUTH] Navigating to OAuth URL (redirect port={}, force_verify={})", redirect_port, force_verify.unwrap_or(false)));
-    main.navigate(auth_url.parse().map_err(|e| format!("URL invalida: {}", e))?)
-        .map_err(|e| format!("Error al navegar: {}", e))?;
+    main.navigate(auth_url.parse().map_err(|e| format!("Nieprawidłowy adres URL: {}", e))?)
+        .map_err(|e| format!("Błąd nawigacji: {}", e))?;
 
     Ok(())
 }
@@ -747,7 +747,7 @@ async fn fetch_followed_streams(_app: tauri::AppHandle) -> Result<serde_json::Va
     log_to_file("[HELIX] fetch_followed_streams called");
 
     let oauth_token = load_oauth_token()
-        .ok_or("No hay token de Twitch. Inicia sesion primero.")?;
+        .ok_or("Brak tokenu Twitch. Najpierw się zaloguj.")?;
 
     log_to_file("[HELIX] Got saved OAuth token");
     let client = reqwest::Client::new();
@@ -1708,7 +1708,7 @@ async fn send_chat_message(
             Some(c) => c.clone(),
             None => {
                 debug_chat("send_chat_message: NO CONNECTION for this label");
-                return Err("No hay conexion de chat para esta ventana".to_string());
+                return Err("Brak połączenia z czatem dla tego okna".to_string());
             }
         }
     };
@@ -1716,7 +1716,7 @@ async fn send_chat_message(
     let connected = connection.connected.load(Ordering::SeqCst);
     debug_chat(&format!("send_chat_message: connected={}", connected));
     if !connected {
-        return Err("La conexion de chat no esta activa".to_string());
+        return Err("Połączenie z czatem nie jest aktywne".to_string());
     }
 
     let irc_msg = format!("PRIVMSG #{} :{}", channel, message);
@@ -1725,7 +1725,7 @@ async fn send_chat_message(
         Some(s) => s,
         None => {
             debug_chat("send_chat_message: sender is None");
-            return Err("No hay sender disponible".to_string());
+            return Err("Brak dostępnego nadawcy".to_string());
         }
     };
 
@@ -1748,7 +1748,7 @@ async fn send_chat_message(
         }
         Err(e) => {
             debug_chat(&format!("send_chat_message: send ERROR '{}'", e));
-            Err(format!("Error al enviar mensaje: {}", e))
+            Err(format!("Błąd podczas wysyłania wiadomości: {}", e))
         }
     }
 }
@@ -2052,7 +2052,7 @@ async fn fetch_chat_history(channel: String, limit: Option<u32>) -> Vec<ChatMess
 fn set_menu_visible(app: tauri::AppHandle, visible: bool) -> Result<(), String> {
     let main = app
         .get_webview_window("main")
-        .ok_or("Ventana principal no encontrada")?;
+        .ok_or("Nie znaleziono głównego okna")?;
 
     if visible {
         main.show_menu().map_err(|e| e.to_string())?;
@@ -2064,27 +2064,27 @@ fn set_menu_visible(app: tauri::AppHandle, visible: bool) -> Result<(), String> 
 
 fn rebuild_menu(app_handle: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let ir_inicio =
-        MenuItem::with_id(app_handle, "go-to-home", "Ir al inicio", true, None::<&str>)?;
+        MenuItem::with_id(app_handle, "go-to-home", "Strona główna", true, None::<&str>)?;
     let explorar =
-        MenuItem::with_id(app_handle, "explorar", "Explorar", true, None::<&str>)?;
+        MenuItem::with_id(app_handle, "explorar", "Przeglądaj", true, None::<&str>)?;
     let incognito_check =
-        CheckMenuItemBuilder::with_id("incognito-mode", "Iniciar en modo incognito")
+        CheckMenuItemBuilder::with_id("incognito-mode", "Uruchom w trybie incognito")
             .checked(read_incognito_config())
             .build(app_handle)?;
-    let darkchat_check = CheckMenuItemBuilder::with_id("darkchat-mode", "Modo oscuro")
+    let darkchat_check = CheckMenuItemBuilder::with_id("darkchat-mode", "Tryb ciemny")
         .checked(read_darkchat_config())
         .build(app_handle)?;
     let chat_nativos_check =
-        CheckMenuItemBuilder::with_id("chat-nativos", "Chat nativos")
+        CheckMenuItemBuilder::with_id("chat-nativos", "Natywny czat")
             .checked(read_chat_nativos_config())
             .build(app_handle)?;
     let hide_timestamps_check =
-        CheckMenuItemBuilder::with_id("hide-timestamps", "Ocultar timestamps")
+        CheckMenuItemBuilder::with_id("hide-timestamps", "Ukryj znaczniki czasu")
             .checked(read_hide_timestamps_config())
             .build(app_handle)?;
-    let cerrar_sesion = MenuItemBuilder::with_id("cerrar-sesion", "Cerrar sesion")
+    let cerrar_sesion = MenuItemBuilder::with_id("cerrar-sesion", "Wyloguj się")
         .build(app_handle)?;
-    let opciones_menu = SubmenuBuilder::new(app_handle, "Opciones")
+    let opciones_menu = SubmenuBuilder::new(app_handle, "Opcje")
         .item(&ir_inicio)
         .item(&explorar)
         .item(&incognito_check)
@@ -2096,16 +2096,16 @@ fn rebuild_menu(app_handle: &tauri::AppHandle) -> Result<(), Box<dyn std::error:
     let show_pip = CheckMenuItemBuilder::with_id("show-pip", "PIP")
         .checked(true)
         .build(app_handle)?;
-    let show_quality = CheckMenuItemBuilder::with_id("show-quality", "Calidad")
+    let show_quality = CheckMenuItemBuilder::with_id("show-quality", "Jakość")
         .checked(true)
         .build(app_handle)?;
-    let show_speed = CheckMenuItemBuilder::with_id("show-speed", "Velocidad")
+    let show_speed = CheckMenuItemBuilder::with_id("show-speed", "Prędkość")
         .checked(true)
         .build(app_handle)?;
-    let show_latency = CheckMenuItemBuilder::with_id("show-latency", "Delay")
+    let show_latency = CheckMenuItemBuilder::with_id("show-latency", "Opóźnienie")
         .checked(true)
         .build(app_handle)?;
-    let ver_menu = SubmenuBuilder::new(app_handle, "Ver")
+    let ver_menu = SubmenuBuilder::new(app_handle, "Widok")
         .item(&show_pip)
         .item(&show_quality)
         .item(&show_speed)
