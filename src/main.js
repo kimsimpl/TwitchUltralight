@@ -1481,7 +1481,7 @@ function startPlayback(url) {
       maxLiveSyncPlaybackRate: 1.05,
       liveSyncOnStallIncrease: 0,
     });
-    speedSelect.value = "auto";
+    speedSelect.value = "1";
     hls.loadSource(url);
     hls.attachMedia(videoPlayer);
 
