@@ -2059,3 +2059,27 @@ listen("show-speed", () => {
 });
 listen("show-latency", () => latencyDisplay.classList.toggle("hidden"));
 document.getElementById("user-list-btn")?.addEventListener("click", toggleUserList);
+
+// === AUTO-HIDE PASKA JAKOŚCI ===
+let qualityBarHideTimer = null;
+const qualityBar = document.querySelector('.quality-bar');
+
+function showQualityBar() {
+  qualityBar?.classList.remove('hidden');
+  clearTimeout(qualityBarHideTimer);
+  qualityBarHideTimer = setTimeout(() => {
+    qualityBar?.classList.add('hidden');
+  }, 2000);
+}
+
+function setupQualityBarAutoHide() {
+  if (!qualityBar) return;
+  document.addEventListener('mousemove', showQualityBar);
+  document.addEventListener('touchstart', showQualityBar);
+  qualityBarHideTimer = setTimeout(() => {
+    qualityBar.classList.add('hidden');
+  }, 2000);
+}
+
+setupQualityBarAutoHide();
+// === KONIEC AUTO-HIDE ===
