@@ -1,6 +1,5 @@
 export const RESYNC_COOLDOWN_MS = 3000;
 export const RESYNC_THRESHOLD_OFFSET_S = 2;
-export const INITIAL_CORRECT_MARGIN_S = 1;
 export const FORWARD_MARGIN_S = 1;
 export const LIVE_EDGE_S = 2;
 export const USER_SEEK_BACK_THRESHOLD_S = 0.5;
@@ -96,19 +95,4 @@ export function computeTrueLatency({ realDelay, pdtMs, lastDur, now }) {
   const segEndS = pdtMs / 1000 + (lastDur ?? 0);
   const ingest = Math.max(0, now / 1000 - segEndS);
   return realDelay + ingest;
-}
-
-export function computeInitialCorrection({
-  currentTime,
-  liveSyncPosition,
-  edge,
-  initialCorrectionDone,
-  bufferCovers,
-}) {
-  if (initialCorrectionDone) return null;
-  if (liveSyncPosition == null) return null;
-  const target = edge != null ? edge - LIVE_EDGE_S : liveSyncPosition;
-  if (target - currentTime <= INITIAL_CORRECT_MARGIN_S) return null;
-  if (!bufferCovers(target)) return null;
-  return { target };
 }
