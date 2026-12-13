@@ -2083,3 +2083,11 @@ function setupQualityBarAutoHide() {
 
 setupQualityBarAutoHide();
 // === KONIEC AUTO-HIDE ===
+
+// Zamykanie okna skrótem Ctrl+W / Cmd+W
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'w') {
+    e.preventDefault();
+    getCurrentWindow().close();
+  }
+});
